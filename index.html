@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VTU MASTER - ALL FEATURES</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        #toast { visibility: hidden; min-width: 250px; background: #333; color: #fff; text-align: center; border-radius: 10px; padding: 16px; position: fixed; z-index: 100; left: 50%; bottom: 30px; transform: translateX(-50%); }
+        #toast.show { visibility: visible; animation: fadein 0.5s; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .nav-active { color: #2563eb; font-weight: bold; }
+        .wa-float { position: fixed; width: 60px; height: 60px; bottom: 85px; right: 20px; background-color: #25d366; color: #FFF; border-radius: 50px; text-align: center; font-size: 30px; box-shadow: 2px 2px 10px rgba(0,0,0,0.2); z-index: 100; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div id="toast"></div>
+
+    <div id="auth-ui" class="min-h-screen flex items-center justify-center p-6">
+        <div class="bg-white w-full max-w-md p-8 rounded-[2rem] shadow-xl">
+            <h1 class="text-3xl font-black text-blue-600 text-center mb-6">VTU MASTER</h1>
+            <div id="v-login" class="space-y-4">
+                <input id="l-email" placeholder="Email" class="w-full p-4 border rounded-2xl outline-none">
+                <div class="relative">
+                    <input id="l-pass" type="password" placeholder="Password" class="w-full p-4 border rounded-2xl outline-none">
+                    <i class="fas fa-eye absolute right-4 top-4 text-gray-400 cursor-pointer" onclick="togglePass('l-pass')"></i>
+                </div>
+                <button onclick="apiCall('login')" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold uppercase">Login</button>
+                <div class="flex justify-between text-[10px] text-blue-500 font-bold px-2">
+                    <span onclick="switchAuth('v-reg')" class="cursor-pointer">Register</span>
+                    <span onclick="switchAuth('v-reset')" class="cursor-pointer">Reset</span>
+                </div>
+            </div>
+            <div id="v-reg" class="hidden space-y-4">
+                <input id="r-email" placeholder="Email" class="w-full p-4 border rounded-2xl">
+                <div class="relative"><input id="r-pass" type="password" placeholder="Password" class="w-full p-4 border rounded-2xl"><i class="fas fa-eye absolute right-4 top-4 text-gray-400 cursor-pointer" onclick="togglePass('r-pass')"></i></div>
+                <input id="r-a" placeholder="Security Answer" class="w-full p-4 border rounded-2xl">
+                <button onclick="apiCall('register')" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold">Sign Up</button>
+            </div>
+            <div id="v-reset" class="hidden space-y-4">
+                <input id="reset-email" placeholder="Email" class="w-full p-4 border rounded-2xl">
+                <input id="reset-answer" placeholder="Security Answer" class="w-full p-4 border rounded-2xl">
+                <input id="reset-new-pass" type="password" placeholder="New Password" class="w-full p-4 border rounded-2xl">
+                <button onclick="apiCall('reset')" class="w-full bg-red-600 text-white py-4 rounded-2xl font-bold uppercase">Change Password</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="user-ui" class="hidden pb-24">
+        <div class="bg-blue-600 p-8 rounded-b-[3rem] text-white">
+            <div class="flex justify-between mb-4 text-[10px] font-bold opacity-70">
+                <span id="u-email-disp"></span>
+                <button onclick="logout()">Logout</button>
+            </div>
+            <div class="bg-white text-blue-600 p-6 rounded-3xl text-center shadow-inner">
+                <p class="text-[10px] uppercase font-bold opacity-50">Balance</p>
+                <h2 class="text-4xl font-black">₦<span id="u-bal">0.00</span></h2>
+            </div>
+        </div>
+
+        <div class="p-4 space-y-6">
+            <div id="tab-buy" class="tab-content active bg-white p-6 rounded-3xl border shadow-sm">
+                <select id="v-net" onchange="filterPlans()" class="w-full p-4 bg-gray-50 border rounded-2xl mb-4 font-bold text-xs">
+                    <option value="">-- Select Network --</option>
+                    <option value="MTN">MTN</option><option value="AIRTEL">AIRTEL</option>
+                    <option value="GLO">GLO</option><option value="9MOBILE">9MOBILE</option>
+                </select>
+                <select id="v-plan" class="w-full p-4 bg-gray-50 border rounded-2xl mb-4 font-bold text-xs"></select>
+                <input id="v-phone" type="number" placeholder="Phone Number" class="w-full p-4 bg-gray-50 border rounded-2xl mb-6">
+                <button onclick="buyData()" id="buy-btn" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold uppercase">Buy Data</button>
+            </div>
+
+            <div id="tab-fund" class="tab-content bg-white p-6 rounded-3xl border shadow-sm text-center">
+                <input id="f-amt" type="number" placeholder="Amount" class="w-full p-4 border rounded-2xl mb-4 text-center font-bold">
+                <button onclick="payWithPaystack()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold uppercase">Fund with Paystack</button>
+                <div class="mt-4 p-4 border rounded-2xl bg-blue-50">
+                    <p id="m-bank" class="text-xs font-bold"></p>
+                    <p id="m-num" class="text-2xl font-black text-blue-600"></p>
+                    <p id="m-name" class="text-[10px] opacity-60"></p>
+                </div>
+            </div>
+
+            <div id="tab-with" class="tab-content bg-white p-6 rounded-3xl border shadow-sm space-y-4">
+                <h3 class="text-center font-black text-gray-500 uppercase text-xs">Withdraw to Bank</h3>
+                <input id="w-amt" type="number" placeholder="Amount" class="w-full p-4 border rounded-2xl bg-gray-50">
+                <input id="w-bank" placeholder="Bank Name" class="w-full p-4 border rounded-2xl bg-gray-50">
+                <input id="w-num" placeholder="Account Number" class="w-full p-4 border rounded-2xl bg-gray-50">
+                <button onclick="withdraw()" class="w-full bg-green-600 text-white py-4 rounded-2xl font-bold uppercase">Submit Withdrawal</button>
+            </div>
+
+            <div id="tab-hist" class="tab-content space-y-2" id="u-hist-list"></div>
+        </div>
+
+        <nav class="fixed bottom-0 left-0 right-0 bg-white border-t flex justify-around p-4 shadow-2xl z-50">
+            <button onclick="showTab('tab-buy', this)" class="nav-active text-[9px] uppercase font-bold"><i class="fas fa-wifi block text-lg mb-1"></i>Data</button>
+            <button onclick="showTab('tab-fund', this)" class="text-gray-400 text-[9px] uppercase font-bold"><i class="fas fa-plus block text-lg mb-1"></i>Fund</button>
+            <button onclick="showTab('tab-with', this)" class="text-gray-400 text-[9px] uppercase font-bold"><i class="fas fa-university block text-lg mb-1"></i>Withdraw</button>
+            <button onclick="showTab('tab-hist', this)" class="text-gray-400 text-[9px] uppercase font-bold"><i class="fas fa-list block text-lg mb-1"></i>History</button>
+        </nav>
+    </div>
+
+    <div id="admin-ui" class="hidden p-4 pb-24 space-y-6">
+        <div class="bg-gray-900 text-white p-6 rounded-3xl flex justify-between items-center">
+            <h2 class="font-black italic">ADMIN COMMAND</h2>
+            <button onclick="logout()"><i class="fas fa-power-off text-red-500"></i></button>
+        </div>
+
+        <div class="bg-white p-6 rounded-3xl border space-y-4 shadow-md">
+            <h4 class="text-[10px] font-black text-blue-600 uppercase border-b pb-2">Config & Keys</h4>
+            <div class="grid grid-cols-2 gap-2"><input id="a-s-bank" placeholder="Bank"><input id="a-s-accnum" placeholder="Acc No"></div>
+            <input id="a-s-accname" placeholder="Acc Name" class="w-full p-4 border rounded-2xl">
+            <input id="a-s-peyflex" type="password" placeholder="Peyflex Key" class="w-full p-4 border rounded-2xl">
+            <input id="a-s-paystack" type="password" placeholder="Paystack Key" class="w-full p-4 border rounded-2xl">
+            <div class="grid grid-cols-2 gap-2"><input id="a-s-wanum" placeholder="WA Number"><select id="a-s-maint" class="border rounded-2xl"><option value="OFF">Site Online</option><option value="ON">Maintenance</option></select></div>
+            <button onclick="apiCall('updateSystem')" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold">Save Global Config</button>
+        </div>
+
+        <div class="bg-white p-6 rounded-3xl border space-y-4 shadow-md">
+            <h4 class="text-[10px] font-black text-orange-600 uppercase border-b pb-2">Add Data Plan</h4>
+            <select id="a-p-net" class="w-full p-4 border rounded-2xl font-bold"><option value="MTN">MTN</option><option value="AIRTEL">AIRTEL</option><option value="GLO">GLO</option><option value="9MOBILE">9MOBILE</option></select>
+            <input id="a-p-id" placeholder="Plan ID" class="w-full p-4 border rounded-2xl">
+            <input id="a-p-name" placeholder="Name (e.g. 1GB SME)" class="w-full p-4 border rounded-2xl">
+            <input id="a-p-sell" placeholder="Sell Price" class="w-full p-4 border rounded-2xl">
+            <button onclick="apiCall('addPrice')" class="w-full bg-orange-600 text-white py-4 rounded-2xl font-bold">Add Service</button>
+        </div>
+
+        <div class="bg-white p-6 rounded-3xl border space-y-4 shadow-md">
+            <h4 class="text-[10px] font-black text-green-600 uppercase border-b pb-2">Wallet Control</h4>
+            <input id="a-u-target" placeholder="User Email" class="w-full p-4 border rounded-2xl">
+            <input id="a-u-bal" placeholder="Amount" class="w-full p-4 border rounded-2xl">
+            <button onclick="manageUser('balance')" class="w-full bg-gray-800 text-white py-4 rounded-2xl font-bold">Update Wallet</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbw4LeWbcfkuklaWWg2mT0BDucs1diNGm3vQ5Vk0P7hCGNPaf6y2Ps8DmOXf2LpwxfTO/exec"; 
+        let user = {}; let sys = {}; let allPlans = [];
+
+        window.onload = () => {
+            const saved = localStorage.getItem('vtu_sess');
+            if(saved) {
+                user = JSON.parse(saved);
+                if(user.role === 'admin') { showUI('admin-ui'); loadAdminData(); }
+                else { loginSuccess(user); }
+            }
+        };
+
+        async function apiCall(action, extra = {}) {
+            let body = { action, adminEmail: "ibrahimonline84@gmail.com", ...extra };
+            if(action === 'login') { body.email = document.getElementById('l-email').value; body.password = document.getElementById('l-pass').value; }
+            if(action === 'register') { body.email = document.getElementById('r-email').value; body.password = document.getElementById('r-pass').value; body.answer = document.getElementById('r-a').value; }
+            if(action === 'reset') { body.email = document.getElementById('reset-email').value; body.answer = document.getElementById('reset-answer').value; body.newPass = document.getElementById('reset-new-pass').value; }
+            if(action === 'updateSystem') {
+                body.bank = document.getElementById('a-s-bank').value; body.accNum = document.getElementById('a-s-accnum').value; body.accName = document.getElementById('a-s-accname').value;
+                body.apiKey = document.getElementById('a-s-peyflex').value; body.paystackKey = document.getElementById('a-s-paystack').value;
+                body.waNum = document.getElementById('a-s-wanum').value; body.waMsg = "Support"; body.maintenance = document.getElementById('a-s-maint').value;
+            }
+            if(action === 'addPrice') {
+                body.network = document.getElementById('a-p-net').value; body.planID = document.getElementById('a-p-id').value;
+                body.plan = document.getElementById('a-p-name').value; body.sellPrice = document.getElementById('a-p-sell').value;
+            }
+
+            const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+            const d = await r.json();
+            if(d.status === 'success') {
+                notify(d.msg || "Success");
+                if(action === 'login') { user = d; localStorage.setItem('vtu_sess', JSON.stringify(d)); location.reload(); }
+                if(['register','reset','updateSystem','addPrice'].includes(action)) setTimeout(()=>location.reload(), 1500);
+            } else { notify(d.msg); }
+        }
+
+        function loginSuccess(d) {
+            showUI('user-ui');
+            document.getElementById('u-email-disp').innerText = d.data.email;
+            document.getElementById('u-bal').innerText = parseFloat(d.data.balance).toFixed(2);
+            loadSettings(); loadPrices(); loadHistory('user');
+        }
+
+        function filterPlans() {
+            const net = document.getElementById('v-net').value;
+            const filtered = allPlans.filter(p => p[0] === net);
+            document.getElementById('v-plan').innerHTML = filtered.map(p => `<option value="${p[4]}" data-amt="${p[3]}" data-net="${p[0]}">${p[1]} - ₦${p[3]}</option>`).join('') || '<option>Choose Network</option>';
+        }
+
+        async function loadPrices() {
+            const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({action:'getPrices'}) });
+            const d = await r.json(); allPlans = d.data; 
+        }
+
+        async function buyData() {
+            const pl = document.getElementById('v-plan');
+            const ph = document.getElementById('v-phone').value;
+            if(!ph) return notify("Enter Phone");
+            document.getElementById('buy-btn').innerText = "Processing...";
+            const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({
+                action: 'buyData', email: user.data.email, phone: ph, amount: pl.options[pl.selectedIndex].getAttribute('data-amt'), network: pl.options[pl.selectedIndex].getAttribute('data-net'), planID: pl.value
+            })});
+            const d = await r.json(); notify(d.msg); setTimeout(()=>location.reload(), 2000);
+        }
+
+        async function withdraw() {
+            const amt = document.getElementById('w-amt').value;
+            const bank = document.getElementById('w-bank').value;
+            const num = document.getElementById('w-num').value;
+            if(!amt || !num) return notify("Fill all fields");
+            apiCall('withdraw', { email: user.data.email, amount: amt, bank: bank, accNum: num });
+        }
+
+        function payWithPaystack() {
+            const amt = document.getElementById('f-amt').value;
+            PaystackPop.setup({ key: sys.paystackKey, email: user.data.email, amount: amt * 100, callback: () => apiCall('manualFund', {targetEmail: user.data.email, amount: amt}) }).openIframe();
+        }
+
+        async function loadSettings() {
+            const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({action:'getSettings'}) });
+            const d = await r.json(); sys = d.data;
+            document.getElementById('m-bank').innerText = sys.bank; 
+            document.getElementById('m-num').innerText = sys.accNum; 
+            document.getElementById('m-name').innerText = sys.accName;
+            if(user.role === 'admin') {
+                document.getElementById('a-s-bank').value = sys.bank; document.getElementById('a-s-accnum').value = sys.accNum; document.getElementById('a-s-accname').value = sys.accName;
+                document.getElementById('a-s-peyflex').value = sys.apiKey; document.getElementById('a-s-paystack').value = sys.paystackKey;
+                document.getElementById('a-s-wanum').value = sys.waNum; document.getElementById('a-s-maint').value = sys.maintenance;
+            }
+        }
+
+        async function loadHistory(role) {
+            const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({action:'getHistory', role, email: user.data?.email}) });
+            const d = await r.json();
+            document.getElementById('u-hist-list').innerHTML = d.data.map(h => `<div class="bg-white p-4 rounded-2xl border flex justify-between items-center text-xs"><div><b>${h[2]}</b><p class="opacity-40 text-[10px]">${h[6] || 'Action'}</p></div><b class="${h[4] === 'SUCCESS' ? 'text-green-600' : (h[4] === 'PENDING' ? 'text-orange-500' : 'text-red-500')}">₦${h[3]}</b></div>`).join('');
+        }
+
+        async function loadAdminData() { 
+            loadHistory('admin'); loadSettings();
+            const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({action:'checkApiBalance'}) });
+            const d = await r.json(); document.getElementById('adm-api-bal').innerText = d.balance;
+        }
+
+        function manageUser(sub) { apiCall('manageUser', { targetEmail: document.getElementById('a-u-target').value, subAction: sub, newBal: document.getElementById('a-u-bal').value }); }
+        function notify(m) { const t = document.getElementById('toast'); t.innerText = m; t.className = "show"; setTimeout(()=>t.className="", 3000); }
+        function showUI(id) { document.querySelectorAll('body > div:not(#toast)').forEach(div => div.classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); }
+        function switchAuth(id) { document.getElementById('v-login').classList.add('hidden'); document.getElementById('v-reg').classList.add('hidden'); document.getElementById('v-reset').classList.add('hidden'); document.getElementById(id).classList.remove('hidden'); }
+        function togglePass(id) { const x = document.getElementById(id); x.type = x.type === "password" ? "text" : "password"; }
+        function logout() { localStorage.clear(); location.reload(); }
+        function showTab(id, btn) { document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('nav button').forEach(b=>b.classList.remove('nav-active')); btn.classList.add('nav-active'); }
+    </script>
+</body>
+</html>
